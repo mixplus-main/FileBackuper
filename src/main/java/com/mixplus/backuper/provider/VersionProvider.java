@@ -7,9 +7,13 @@ public class VersionProvider implements CommandLine.IVersionProvider {
 
     @Override
     public String[] getVersion() {
-        return new String[]{
-                "FileBackuper " + Main.class.getPackage().getImplementationVersion()
-        };
+        String version = Main.class.getPackage().getImplementationVersion();
+
+        if (version == null) {
+            version = "Dev";
+        }
+
+        return new String[]{"FileBackuper " + version};
     }
 
 }

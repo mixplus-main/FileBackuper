@@ -33,7 +33,20 @@ public class Main implements Runnable {
             Scanner scanner = new Scanner(System.in);
 
             System.out.print("backuper> ");
-            args = scanner.nextLine().split("\\s+");
+
+            if (!scanner.hasNextLine()) {
+                new CommandLine(new Main()).usage(System.out);
+                return;
+            }
+
+            String input = scanner.nextLine().trim();
+
+            if (input.isEmpty()) {
+                new CommandLine(new Main()).usage(System.out);
+                return;
+            }
+
+            args = input.split("\\s+");
         }
 
         CommandLine commandLine = new CommandLine(new Main());

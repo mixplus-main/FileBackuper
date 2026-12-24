@@ -1,6 +1,7 @@
 plugins {
     id("java")
     id("application")
+    id("com.gradleup.shadow") version "9.3.0"
 }
 
 group = "com.mixplus.backuper"
@@ -18,10 +19,19 @@ dependencies {
     compileOnly("org.jetbrains:annotations:26.0.2")
 
     implementation("info.picocli:picocli:4.7.7")
+
 }
 
 tasks.test {
     useJUnitPlatform()
+}
+
+application {
+    mainClass.set("com.mixplus.backuper.Main")
+}
+
+tasks.run {
+    standardInput = System.`in`
 }
 
 tasks.jar {
