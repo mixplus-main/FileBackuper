@@ -19,7 +19,9 @@ import java.util.Scanner;
         subcommands = {
                 FullBackupCommand.class,
                 DiffBackupCommand.class,
-                RestoreBackupCommand.class
+                RestoreBackupCommand.class,
+                DiffRestoreCommand.class,
+                VerifyBackupCommand.class
         },
         versionProvider = VersionProvider.class
 )
@@ -81,24 +83,6 @@ public class Main implements Runnable {
 
     @Override
     public void run() {
-    }
-
-    public static void showHelp() {
-        System.out.println("""
-    FileBackuper - File backup tool
-
-    Usage:
-      backuper <command> [arguments]
-
-    Commands:
-      full <source> <destination>             Full backup
-      diff <source> <destination> <base>      Differential backup
-      restore <backup> <destination>          Restore backup
-      drestore <backup> <destination> <diff...>
-                                              Restore with diff backups
-      verify <source> <backup>               Verify backup
-      help | check                           Show this help
-    """);
     }
 
     public static byte[] calculateHash(Path path) throws IOException {
