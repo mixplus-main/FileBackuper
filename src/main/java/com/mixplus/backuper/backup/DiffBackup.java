@@ -5,6 +5,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.io.BufferedWriter;
 import java.io.IOException;
+import java.io.PrintWriter;
 import java.nio.file.*;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.security.MessageDigest;
@@ -27,17 +28,17 @@ public class DiffBackup {
     }
 
 
-    public void execute() throws IOException {
+    public void execute(PrintWriter out) throws IOException {
         //create Log
         Path logFile = destination.resolve("diff.log");
         Files.createDirectories(destination);
 
         try (BufferedWriter writer = Files.newBufferedWriter(logFile)) {
-            walkFileTree(writer);
+            walkFileTree(writer, out);
         }
     }
 
-    private void walkFileTree(BufferedWriter writer) throws IOException {
+    private void walkFileTree(BufferedWriter writer, PrintWriter out) throws IOException {
         AtomicBoolean changed = new AtomicBoolean(false);
 
         Files.walkFileTree(source, new SimpleFileVisitor<>() {
@@ -62,7 +63,11 @@ public class DiffBackup {
                     Files.createDirectories(target.getParent());
                     Files.copy(file, target, StandardCopyOption.REPLACE_EXISTING);
 
-                    Main.write(writer, "[NEW] " + relative);
+                    String log = "[NEW]" + relative;
+                    writer.write(log);
+                    writer.newLine();
+
+                    out.println(log);
 
                     changed.set(true);
                     return FileVisitResult.CONTINUE;
@@ -81,7 +86,11 @@ public class DiffBackup {
                     Files.createDirectories(target.getParent());
                     Files.copy(file, target, StandardCopyOption.REPLACE_EXISTING);
 
-                    Main.write(writer, "[CHANGE] " + relative);
+                    String log = "[CHANGE] " + relative;
+                    writer.write(log);
+                    writer.newLine();
+
+                    out.println(log);
 
                     changed.set(true);
                 }
@@ -107,7 +116,12 @@ public class DiffBackup {
                 Path sourceFile = source.resolve(relative);
 
                 if (!Files.exists(sourceFile)) {
-                    Main.write(writer, "[DELETE] " + relative);
+                    String log = "[DELETE] " + relative;
+                    writer.write(log);
+                    writer.newLine();
+
+                    out.println(log);
+
                     changed.set(true);
                 }
 
@@ -118,9 +132,9 @@ public class DiffBackup {
         });
 
         if (changed.get()) {
-            System.out.println("Diff Backup completed.");
+            out.println("Diff Backup completed.");
         } else {
-            System.out.println("There were no changes.");
+            out.println("There were no changes.");
         }
     }
 }

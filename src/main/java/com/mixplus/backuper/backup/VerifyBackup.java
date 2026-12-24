@@ -4,6 +4,7 @@ import com.mixplus.backuper.Main;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.IOException;
+import java.io.PrintWriter;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -26,7 +27,7 @@ public class VerifyBackup {
     }
 
 
-    public void execute() throws IOException {
+    public void execute(PrintWriter out) throws IOException {
         AtomicLong checkedFile = new AtomicLong(0);
         AtomicLong passedFile = new AtomicLong(0);
         AtomicLong missingFile = new AtomicLong(0);
@@ -47,7 +48,7 @@ public class VerifyBackup {
                 if (!Files.exists(backupFile)) {
                     //Miss
                     missingFile.incrementAndGet();
-                    System.out.println("[MISS] " + backupFile);
+                    out.println("[MISS] " + backupFile);
 
                 } else if (
                         MessageDigest.isEqual(
@@ -57,12 +58,12 @@ public class VerifyBackup {
                 ) {
                     // Passed
                     passedFile.incrementAndGet();
-                    System.out.println("[PASSED] " + backupFile);
+                    out.println("[PASSED] " + backupFile);
 
                 } else {
                     // MISMATCH
                     mismatchFile.incrementAndGet();
-                    System.out.println("[MISMATCH] " + backupFile);
+                    out.println("[MISMATCH] " + backupFile);
 
                 }
 
@@ -87,7 +88,7 @@ public class VerifyBackup {
 
                 if (!Files.exists(sourceFile)) {
                     extraFile.incrementAndGet();
-                    System.out.println("[EXTRA] " + sourceFile);
+                    out.println("[EXTRA] " + sourceFile);
                 }
 
                 return FileVisitResult.CONTINUE;
@@ -95,12 +96,12 @@ public class VerifyBackup {
 
         });
 
-        System.out.println();
-        System.out.println("Verification completed.");
-        System.out.println("Files checked: " + checkedFile.get());
-        System.out.println("Passed: " + passedFile.get());
-        System.out.println("Missing: " + missingFile.get());
-        System.out.println("Mismatch: " + mismatchFile.get());
-        System.out.println("Extra: " + extraFile.get());
+        out.println();
+        out.println("Verification completed.");
+        out.println("Files checked: " + checkedFile.get());
+        out.println("Passed: " + passedFile.get());
+        out.println("Missing: " + missingFile.get());
+        out.println("Mismatch: " + mismatchFile.get());
+        out.println("Extra: " + extraFile.get());
     }
 }

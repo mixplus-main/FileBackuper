@@ -1,6 +1,7 @@
 package com.mixplus.backuper.backup;
 
 import java.io.IOException;
+import java.io.PrintWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -21,19 +22,19 @@ public class DiffRestoreBackup {
         this.diffs = diffs;
     }
 
-    public void execute() throws IOException {
+    public void execute(PrintWriter out) throws IOException {
         RestoreBackup restoreBackup = new RestoreBackup(
                 backup,
                 destination
         );
 
-        restoreBackup.execute();
+        restoreBackup.execute(out);
 
         for (Path diff : diffs) {
             Path logFile = diff.resolve("diff.log");
 
             if (!Files.exists(logFile)) {
-                System.out.println("[SKIP] " + diff);
+                out.println("[SKIP] " + diff);
                 continue;
             }
 
@@ -43,7 +44,7 @@ public class DiffRestoreBackup {
                 String[] parts = line.split(" ", 2);
 
                 if (parts.length < 2) {
-                    System.out.println("[SKIP] Invalid log entry: " + line);
+                    out.println("[SKIP] Invalid log entry: " + line);
                     continue;
                 }
 
@@ -53,7 +54,7 @@ public class DiffRestoreBackup {
 
                 if (relative.isAbsolute()
                         || relative.normalize().startsWith("..")) {
-                    System.out.println("[SKIP] Invalid path: " + relative);
+                    out.println("[SKIP] Invalid path: " + relative);
                     continue;
                 }
 
@@ -62,15 +63,15 @@ public class DiffRestoreBackup {
                     case "[NEW]", "[CHANGE]" -> {
                         Files.createDirectories(destinationFile.getParent());
                         Files.copy(diffFile, destinationFile, StandardCopyOption.REPLACE_EXISTING);
-                        System.out.println(parts[0] + " " + relative);
+                        out.println(parts[0] + " " + relative);
                     }
 
                     case "[DELETE]" -> {
                         Files.deleteIfExists(destinationFile);
-                        System.out.println("[DELETE] " + relative);
+                        out.println("[DELETE] " + relative);
                     }
 
-                    default -> System.out.println("[SKIP] Unknown operation: " + parts[0]);
+                    default -> out.println("[SKIP] Unknown operation: " + parts[0]);
                 }
 
             }

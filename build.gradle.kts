@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "com.mixplus.backuper"
-version = "1.0-SNAPSHOT"
+version = "1.2.0-SNAPSHOT"
 
 repositories {
     mavenCentral()
@@ -16,6 +16,8 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
     compileOnly("org.jetbrains:annotations:26.0.2")
+
+    implementation("info.picocli:picocli:4.7.7")
 }
 
 tasks.test {
@@ -25,7 +27,8 @@ tasks.test {
 tasks.jar {
     manifest {
         attributes(
-            "Main-Class" to "com.mixplus.backuper.Main"
+            "Main-Class" to "com.mixplus.backuper.Main",
+            "Implementation-Version" to project.version
         )
     }
 }

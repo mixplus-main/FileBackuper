@@ -1,18 +1,29 @@
 package com.mixplus.backuper;
 
-import com.mixplus.backuper.backup.*;
+import com.mixplus.backuper.commands.*;
+import com.mixplus.backuper.provider.VersionProvider;
+import picocli.CommandLine;
 
-import java.io.BufferedWriter;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.PrintWriter;
 import java.nio.file.*;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.Arrays;
-import java.util.Locale;
 import java.util.Scanner;
 
-public class Main {
+@CommandLine.Command(
+        name = "backuper",
+        description = "File backup tool",
+        mixinStandardHelpOptions = true,
+        subcommands = {
+                FullBackupCommand.class,
+                DiffBackupCommand.class,
+                RestoreBackupCommand.class
+        },
+        versionProvider = VersionProvider.class
+)
+public class Main implements Runnable {
 
 
     public static void main(String[] args) {
@@ -20,133 +31,56 @@ public class Main {
             Scanner scanner = new Scanner(System.in);
 
             System.out.print("backuper> ");
-            String input = scanner.nextLine();
-
-            args = input.split("\\s+");
+            args = scanner.nextLine().split("\\s+");
         }
 
+        CommandLine commandLine = new CommandLine(new Main());
+        commandLine.setExecutionExceptionHandler((ex, cmd, parseResult) -> {
+            PrintWriter err = cmd.getErr();
 
+            try {
+                throw ex;
+            } catch (InvalidPathException e) {
+                err.println("Operation failed: " + cmd.getCommandName());
+                err.println("Error: Invalid path.");
+                err.println("Path: " + e.getInput());
+                err.println("Reason: " + e.getReason());
 
-        if (args.length == 0) {
-            showHelp();
-            return;
-        }
+            } catch (NoSuchFileException e) {
+                err.println("Operation failed: " + cmd.getCommandName());
+                err.println("Error: Path does not exist.");
+                err.println("Path: " + e.getFile());
 
-        String operation = args[0].toUpperCase(Locale.ROOT);
+            } catch (AccessDeniedException e) {
+                err.println("Operation failed: " + cmd.getCommandName());
+                err.println("Error: Permission denied.");
+                err.println("Path: " + e.getFile());
 
-        try {
-            switch (args[0].toLowerCase(Locale.ROOT)) {
+            } catch (NotDirectoryException e) {
+                err.println("Operation failed: " + cmd.getCommandName());
+                err.println("Error: Expected a directory.");
+                err.println("Path: " + e.getFile());
 
-                case "full" -> {
-                    if (args.length != 3) {
-                        System.err.println("Usage: backuper full <source> <destination>");
-                        return;
-                    }
+            } catch (IOException e) {
+                err.println("Operation failed: " + cmd.getCommandName());
+                err.println("Error: I/O error.");
+                err.println("Details: " + e.getMessage());
 
-                    FullBackup fullBackup = new FullBackup(
-                            Path.of(args[1]),
-                            Path.of(args[2])
-                    );
-
-                    fullBackup.execute();
-
-                }
-
-                case "diff" -> {
-                    if (args.length != 4) {
-                        System.err.println("Usage: diff <source> <destination> <base>");
-                        return;
-                    }
-
-                    DiffBackup diffBackup = new DiffBackup(
-                            Path.of(args[1]),
-                            Path.of(args[2]),
-                            Path.of(args[3])
-                    );
-
-                    diffBackup.execute();
-
-                }
-
-                case "restore" -> {
-                    if (args.length != 3) {
-                        System.err.println("Usage: restore <backup> <destination>");
-                        return;
-                    }
-
-                    RestoreBackup restoreBackup = new RestoreBackup(
-                            Path.of(args[1]),
-                            Path.of(args[2])
-                    );
-
-                    restoreBackup.execute();
-
-                }
-
-                case "verify", "check" -> {
-                    if (args.length != 3) {
-                        System.err.println("Usage: verify <source> <backup>");
-                        return;
-                    }
-
-                    VerifyBackup verifyBackup = new VerifyBackup(
-                            Path.of(args[1]),
-                            Path.of(args[2])
-                    );
-
-                    verifyBackup.execute();
-                }
-
-                case "diffrestore", "drestore" -> {
-                    if (args.length < 4) {
-                        System.err.println("Usage: drestore <backup> <destination> <diff...>");
-                        return;
-                    }
-
-                    Path[] diffs = Arrays.stream(args, 3, args.length)
-                            .map(Path::of)
-                            .toArray(Path[]::new);
-
-                    DiffRestoreBackup diffRestoreBackup = new DiffRestoreBackup(
-                            Path.of(args[1]),
-                            Path.of(args[2]),
-                            diffs
-                    );
-
-                    diffRestoreBackup.execute();
-                }
-
-                default -> showHelp();
+            } catch (Exception e) {
+                err.println("Operation failed: " + cmd.getCommandName());
+                err.println("Error: Unexpected error.");
+                err.println("Details: " + e.getMessage());
             }
 
-        } catch (InvalidPathException e) {
-            System.err.println("Operation failed: " + operation);
-            System.err.println("Error: Invalid path.");
-            System.err.println("Path: " + e.getInput());
-            System.err.println("Reason: " + e.getReason());
+            return 1;
+        });
 
-        } catch (NoSuchFileException e) {
-            System.err.println("Operation failed: " + operation);
-            System.err.println("Error: Path does not exist.");
-            System.err.println("Path: " + e.getFile());
+        int exitCode = commandLine.execute(args);
+        System.exit(exitCode);
+    }
 
-        } catch (AccessDeniedException e) {
-            System.err.println("Operation failed: " + operation);
-            System.err.println("Error: Permission denied.");
-            System.err.println("Path: " + e.getFile());
-
-        } catch (NotDirectoryException e) {
-            System.err.println("Operation failed: " + operation);
-            System.err.println("Error: Expected a directory.");
-            System.err.println("Path: " + e.getFile());
-
-        } catch (IOException e) {
-            System.err.println("Operation failed: " + operation);
-            System.err.println("Error: I/O error.");
-            System.err.println("Details: " + e.getMessage());
-
-        }
-
+    @Override
+    public void run() {
     }
 
     public static void showHelp() {
@@ -165,16 +99,6 @@ public class Main {
       verify <source> <backup>               Verify backup
       help | check                           Show this help
     """);
-    }
-
-    public static void write(BufferedWriter writer, String string) throws IOException {
-        System.out.println(string);
-        if (writer == null) {
-            return;
-        }
-        writer.write(string);
-        writer.newLine();
-
     }
 
     public static byte[] calculateHash(Path path) throws IOException {

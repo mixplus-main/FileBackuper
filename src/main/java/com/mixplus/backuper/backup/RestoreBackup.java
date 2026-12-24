@@ -3,6 +3,7 @@ package com.mixplus.backuper.backup;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.IOException;
+import java.io.PrintWriter;
 import java.nio.file.*;
 import java.nio.file.attribute.BasicFileAttributes;
 
@@ -20,7 +21,7 @@ public class RestoreBackup {
     }
 
 
-    public void execute() throws IOException {
+    public void execute(PrintWriter out) throws IOException {
         Files.walkFileTree(backup, new SimpleFileVisitor<>() {
 
             @Override
@@ -33,7 +34,8 @@ public class RestoreBackup {
 
                 Files.createDirectories(target.getParent());
                 Files.copy(file, target, StandardCopyOption.REPLACE_EXISTING);
-                System.out.println("[RESTORE] " + relative);
+
+                out.println("[RESTORE] " + relative);
 
                 return FileVisitResult.CONTINUE;
             }
@@ -51,7 +53,7 @@ public class RestoreBackup {
 
         });
 
-        System.out.println("Restore completed.");
+        out.println("Restore completed.");
 
 
     }
